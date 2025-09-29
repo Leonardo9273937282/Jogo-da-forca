@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>⚔️ Forca Medieval - Feudalismo ⚔️</title>
+  <style>
+    body {
+      font-family: 'Trebuchet MS', sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #3e2f5b, #1c1c3c);
+      color: #f4f4f4;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      padding: 20px;
+      background: rgba(0,0,0,0.6);
+      border-bottom: 3px solid #d4af37;
+    }
+    h1 {
+      margin: 0;
+      font-size: 2.5em;
+      color: #d4af37;
+      text-shadow: 2px 2px 4px #000;
+    }
+    #jogo {
+      margin: 20px auto;
+      max-width: 800px;
+      background: rgba(255,255,255,0.1);
+      padding: 20px;
+      border-radius: 12px;
+      border: 2px solid #d4af37;
+    }
+    #palavra {
+      font-size: 2.2em;
+      letter-spacing: 12px;
+      margin: 20px;
+      color: #fff;
+    }
+    #mensagem {
+      font-size: 1.4em;
+      margin: 10px;
+      font-weight: bold;
+    }
+    #mensagem.vitoria {
+      color: #00ff7f;
+      text-shadow: 0px 0px 8px #00ff7f;
+    }
+    #mensagem.derrota {
+      color: #ff4040;
+      text-shadow: 0px 0px 8px #ff4040;
+    }
+    #tentativas {
+      font-size: 1.1em;
+      margin: 10px;
+      color: #ffd700;
+    }
+    button {
+      margin: 4px;
+      padding: 10px 15px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      background: #444;
+      color: #fff;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #d4af37;
+      color: #000;
+      transform: scale(1.05);
+    }
+    button:disabled {
+      background: #666;
+      cursor: not-allowed;
+      transform: none;
+    }
+    #teclado {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+    }
+    canvas {
+      margin-top: 20px;
+      border: 3px solid #d4af37;
+      background: #222;
+      border-radius: 8px;
+    }
+    #dificuldade {
+      margin: 15px;
+      font-size: 16px;
+      padding: 5px;
+      border-radius: 6px;
+      border: 2px solid #d4af37;
+    }
+    #placar {
+      margin-top: 15px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #fff;
+    }
+    #placar span {
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    #vitorias {
+      background: #00ff7f;
+      color: #000;
+    }
+    #derrotas {
+      background: #ff4040;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚔️ Jogo da Forca - Tema Feudalismo ⚔️</h1>
+  </header>
+
+  <div id="jogo">
+    <label for="dificuldade">⚙️ Dificuldade:</label>
+    <select id="dificuldade">
+      <option value="8">Fácil (8 tentativas)</option>
+      <option value="6" selected>Médio (6 tentativas)</option>
+      <option value="4">Difícil (4 tentativas)</option>
+    </select>
+    <button onclick="iniciarJogo()">Iniciar Jogo</button>
+
+    <canvas id="forca" width="200" height="200"></canvas>
+    <p id="palavra"></p>
+    <p id="mensagem"></p>
+    <p id="tentativas"></p>
+    <div id="teclado"></div>
+
+    <div id="placar">
+      ✅ Vitórias: <span id="vitorias">0</span> | ❌ Derrotas: <span id="derrotas">0</span>
+    </div>
+  </div>
+
+  <script>
+    const palavras = [
+      "FEUDO", "SERVO", "NOBRE", "VASSALO", "SUSERANO", "CASTELO",
+      "CAVALEIRO", "IGREJA", "MONARQUIA", "SENHORIO", "MANSO",
+      "CLERO", "CORVEIA", "FEUDALISMO", "NOBREZA", "CAMPONES",
+      "TERRAS", "FEUDAL", "ALIANCA", "TRIBUTO"
+    ];
+
+    let palavra, letrasDescobertas, tentativas, tentativasMax;
+    let vitorias = 0, derrotas = 0;
+    let jogoAtivo = false;
+
+    const palavraEl = document.getElementById("palavra");
+    const mensagemEl = document.getElementById("mensagem");
+    const tentativasEl = document.getElementById("tentativas");
+    const tecladoEl = document.getElementById("teclado");
+    const canvas = document.getElementById("forca");
+    const ctx = canvas.getContext("2d");
+    const vitoriasEl = document.getElementById("vitorias");
+    const derrotasEl = document.getElementById("derrotas");
+
+    function iniciarJogo() {
+      palavra = palavras[Math.floor(Math.random() * palavras.length)];
+      letrasDescobertas = Array(palavra.length).fill("_");
+      tentativasMax = parseInt(document.getElementById("dificuldade").value);
+      tentativas = tentativasMax;
+      jogoAtivo = true;
+
+      // resetar tela
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      desenharForcaBase();
+      mensagemEl.textContent = "";
+      mensagemEl.className = "";
+      criarTeclado();
+      atualizarTela();
+    }
+
+    function atualizarTela() {
+      palavraEl.textContent = letrasDescobertas.join(" ");
+      tentativasEl.textContent = `Tentativas restantes: ${tentativas}`;
+    }
+
+    function criarTeclado() {
+      const alfabeto = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      tecladoEl.innerHTML = "";
+      for (let letra of alfabeto) {
+        let btn = document.createElement("button");
+        btn.textContent = letra;
+        btn.onclick = () => jogar(letra, btn);
+        tecladoEl.appendChild(btn);
+      }
+    }
+
+    function jogar(letra, botao) {
+      if (!jogoAtivo) return;
+      botao.disabled = true;
+      let acerto = false;
+      for (let i = 0; i < palavra.length; i++) {
+        if (palavra[i] === letra) {
+          letrasDescobertas[i] = letra;
+          acerto = true;
+        }
+      }
+      if (!acerto) {
+        tentativas--;
+        desenharBoneco();
+      }
+      verificarFim();
+      atualizarTela();
+    }
+
+    function verificarFim() {
+      if (!letrasDescobertas.includes("_")) {
+        mensagemEl.textContent = "🎉 Parabéns! Você acertou!";
+        mensagemEl.className = "vitoria";
+        vitorias++;
+        vitoriasEl.textContent = vitorias;
+        jogoAtivo = false;
+        setTimeout(iniciarJogo, 2500);
+      } else if (tentativas <= 0) {
+        mensagemEl.textContent = `💀 Fim de jogo! A palavra era: ${palavra}`;
+        mensagemEl.className = "derrota";
+        derrotas++;
+        derrotasEl.textContent = derrotas;
+        jogoAtivo = false;
+        setTimeout(iniciarJogo, 3000);
+      }
+    }
+
+    // Desenho da forca e do boneco
+    function desenharForcaBase() {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#d4af37";
+      ctx.beginPath();
+      ctx.moveTo(10, 190); ctx.lineTo(190, 190); // base
+      ctx.moveTo(40, 190); ctx.lineTo(40, 20);   // poste
+      ctx.lineTo(120, 20);                       // topo
+      ctx.lineTo(120, 40);                       // corda
+      ctx.stroke();
+    }
+
+    function desenharBoneco() {
+      ctx.strokeStyle = "#fff";
+      let parte = tentativasMax - tentativas;
+      switch (parte) {
+        case 1:
+          ctx.beginPath();
+          ctx.arc(120, 55, 15, 0, Math.PI * 2);
+          ctx.stroke();
+          break;
+        case 2:
+          ctx.beginPath();
+          ctx.moveTo(120, 70); ctx.lineTo(120, 120);
+          ctx.stroke();
+          break;
+        case 3:
+          ctx.beginPath();
+          ctx.moveTo(120, 80); ctx.lineTo(100, 100);
+          ctx.stroke();
+          break;
+        case 4:
+          ctx.beginPath();
+          ctx.moveTo(120, 80); ctx.lineTo(140, 100);
+          ctx.stroke();
+          break;
+        case 5:
+          ctx.beginPath();
+          ctx.moveTo(120, 120); ctx.lineTo(100, 150);
+          ctx.stroke();
+          break;
+        case 6:
+          ctx.beginPath();
+          ctx.moveTo(120, 120); ctx.lineTo(140, 150);
+          ctx.stroke();
+          break;
+      }
+    }
+  </script>
+</body>
+</html>
